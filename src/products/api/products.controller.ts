@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { ProductsService } from '../application/products.service';
 import { CreateProductDto } from './dto/create-product.dto';
@@ -19,6 +20,8 @@ import {
   PaginationMetaDto,
   PaginatedResponseDto,
 } from '../../common/dto/pagination.dto';
+import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
 @Controller('products')
 export class ProductsController {
@@ -31,6 +34,8 @@ export class ProductsController {
     description: 'The product has been successfully created.',
   })
   @ApiResponse({ status: 400, description: 'Invalid request body' })
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   create(
     @Body() createProductDto: CreateProductDto,
   ): Promise<ProductResponseDto> {
@@ -67,6 +72,8 @@ export class ProductsController {
   @ApiResponse({ status: 200, description: 'Product updated successfully.' })
   @ApiResponse({ status: 404, description: 'Product not found.' })
   @ApiResponse({ status: 400, description: 'Invalid request body' })
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
   update(
     @Param() params: UUIDParamDto,
     @Body() updateProductDto: UpdateProductDto,

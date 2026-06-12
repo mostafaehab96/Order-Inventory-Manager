@@ -12,6 +12,7 @@ async function bootstrap() {
     .setDescription('The Order & Product Management API specification')
     .setVersion('1.0')
     .addTag('products')
+    .addBearerAuth()
     .build();
 
   const documentFactory = () => SwaggerModule.createDocument(app, config);
