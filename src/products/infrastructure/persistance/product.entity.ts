@@ -1,7 +1,7 @@
 import { Entity, Column, PrimaryColumn, DeleteDateColumn } from 'typeorm';
 import { Expose } from 'class-transformer';
 
-@Entity()
+@Entity('products')
 export class ProductEntity {
   @PrimaryColumn('uuid')
   id: string;
