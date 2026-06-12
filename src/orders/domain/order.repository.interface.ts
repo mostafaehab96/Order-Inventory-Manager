@@ -17,3 +17,5 @@ export interface IOrderRepository {
     limit: number,
   ): Promise<{ items: Order[]; total: number }>;
 }
+
+export const ORDER_REPOSITORY_TOKEN = Symbol('IOrderRepository');
