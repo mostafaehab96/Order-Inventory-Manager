@@ -1,8 +1,7 @@
 import { registerAs } from '@nestjs/config';
 import { DataSourceOptions } from 'typeorm';
 
-
-export const databaseConfig =  registerAs('database', (): DataSourceOptions => {
+export const databaseConfig = registerAs('database', (): DataSourceOptions => {
   const isProduction = process.env.NODE_ENV === 'production';
   return {
     type: 'postgres',
@@ -13,7 +12,7 @@ export const databaseConfig =  registerAs('database', (): DataSourceOptions => {
     database: process.env.DB_NAME,
     synchronize: !isProduction,
     logging: !isProduction,
-    entities: [isProduction ? 'dist/**/*.entity.js' : 'src/**/*.entity.ts'],
+    entities: [__dirname + '/../**/*.entity.{ts,js}'],
     migrations: [
       isProduction
         ? 'dist/database/migrations/*.js'

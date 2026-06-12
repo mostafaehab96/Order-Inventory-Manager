@@ -5,6 +5,7 @@ import { databaseConfig } from './config/db.config';
 import { validate } from './config/env.validation';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { ProductsModule } from './products/products.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { AppService } from './app.service';
       useFactory: (configService: ConfigService) =>
         configService.getOrThrow('database'),
     }),
+    ProductsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
