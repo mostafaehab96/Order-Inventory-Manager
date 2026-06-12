@@ -34,6 +34,12 @@ export class EnvironmentVariables {
 
   @IsString()
   JWT_REFRESH_EXPIRATION!: string;
+
+  @IsString()
+  REDIS_HOST!: string;
+
+  @IsNumber()
+  REDIS_PORT!: number;
 }
 
 export function validate(config: Record<string, unknown>) {

@@ -5,6 +5,8 @@ import { OrderItem } from '../domain/order-item.model';
 import { ProductEntity } from '../../products/infrastructure/persistance/product.entity';
 import type { IOrderRepository } from '../domain/order.repository.interface';
 import { ORDER_REPOSITORY_TOKEN } from '../domain/order.repository.interface';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
 
 @Injectable()
 export class CreateOrderUseCase {
@@ -12,13 +14,15 @@ export class CreateOrderUseCase {
     private readonly dataSource: DataSource,
     @Inject(ORDER_REPOSITORY_TOKEN)
     private readonly orderRepository: IOrderRepository,
+    @InjectQueue('email-notification')
+    private readonly emailQueue: Queue,
   ) {}
 
   async execute(
     userId: string,
     itemsDto: { productId: string; quantity: number }[],
   ): Promise<Order> {
-    return await this.dataSource.transaction(async (entityManager) => {
+    const order = await this.dataSource.transaction(async (entityManager) => {
       const orderItems: OrderItem[] = [];
 
       for (const item of itemsDto) {
@@ -53,5 +57,18 @@ export class CreateOrderUseCase {
       await this.orderRepository.save(newOrder, entityManager);
       return newOrder;
     });
+
+    await this.emailQueue.add(
+      'send-confirmation',
+      { orderId: order.id, userEmail: 'user@example.com' },
+      {
+        attempts: 3,
+        backoff: {
+          type: 'exponential',
+          delay: 1000,
+        },
+      },
+    );
+    return order;
   }
 }
