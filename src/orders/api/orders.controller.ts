@@ -11,7 +11,7 @@ import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { CreateOrderUseCase } from '../application/create-order.usecase';
 import { CreateOrderDto } from './dtos/create-order.dto';
-import { ApiBearerAuth } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiHeader} from '@nestjs/swagger';
 import { IdempotencyInterceptor } from './interceptors/idempotency.interceptor';
 import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 import { GetOrdersQueryDto } from './dtos/get-orders-query.dto';
@@ -34,6 +34,12 @@ export class OrdersController {
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @UseInterceptors(IdempotencyInterceptor)
   @UseGuards(ThrottlerGuard)
+  @ApiHeader({
+    name: 'idempotency-key',
+    description:
+      'A unique UUID string to identify this specific request and prevent duplicate order submissions',
+    required: true,
+  })
   @Post()
   async createOrder(
     @CurrentUser() user: { sub: string },
