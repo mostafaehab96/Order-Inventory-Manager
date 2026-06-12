@@ -1,98 +1,322 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Order & Inventory Management System
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A production-ready Order and Product Management System built with **NestJS**, **TypeScript**, and **TypeORM**. It leverages **PostgreSQL** for persistent storage, **Redis** for rate limiting and request idempotency, and **BullMQ** for robust background processing of email notifications.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## Table of Contents
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- [System Architecture](#system-architecture)
+- [Setup & Installation](#setup--installation)
+  - [Prerequisites](#prerequisites)
+  - [Environment Configuration](#environment-configuration)
+  - [Infrastructure Setup (Docker Compose)](#infrastructure-setup-docker-compose)
+  - [Running the Application](#running-the-application)
+  - [Testing](#testing)
+- [Handling Race Conditions & Concurrency](#handling-race-conditions--concurrency)
+  - [1. Database Concurrency (Stock Deduction)](#1-database-concurrency-stock-deduction)
+  - [2. Request Idempotency](#2-request-idempotency)
+- [Database Schema & Migrations](#database-schema--migrations)
+  - [Entity-Relationship Diagram](#entity-relationship-diagram)
+  - [Table Reference](#table-reference)
+  - [Executing Migrations](#executing-migrations)
+- [API Endpoints](#api-endpoints)
 
-## Project setup
+---
 
-```bash
-$ npm install
+## System Architecture
+I've designed this system with a modular architecture, adhering to the principles of **Clean Architecture**. The codebase is organized into distinct modules, each responsible for a specific domain of functionality. This promotes separation of concerns, maintainability, and scalability.:
+
+- **Products Module**: Manages product creation, retrieval, updates, and soft-deletion.
+- **Orders Module**: Handles order placement, ensuring atomic stock deductions and order record creation.
+- **Authentication Module**: Provides user registration, login, and JWT-based authentication.
+- **Common Module**: Contains common DTOs, exception and filter used across the application.
+- **Config Module**: Centralizes application configuration management, loading environment variables and providing typed access to configuration values.
+- **Users Module**: Manages user entities and related operations.
+
+
+- **Explanation of Architectural Choices**:
+The products and users modules used onion architecture, while orders module used clean architecture with more separation in the application layer,
+although there is a direct coupling between application layer and infrastructure by using typeorm datasource and it can be enhanced but
+for the sake of time and complexity I kept it simple and direct. The auth module uses a simple layered architecture but with some dependency inversion while users in just a module for users entity but it follow onion architecture as well
+. The application also implements robust error handling, input validation, and comprehensive API documentation using Swagger.
 ```
 
-## Compile and run the project
 
-```bash
-# development
-$ npm run start
+---
 
-# watch mode
-$ npm run start:dev
+## Setup & Installation
 
-# production mode
-$ npm run start:prod
+### Prerequisites
+
+Ensure you have the following installed on your machine:
+- **Node.js** (v18 or higher recommended)
+- **npm** (v9 or higher)
+- **Docker** and **Docker Compose**
+
+### Environment Configuration
+
+Create a `.env` file in the root directory of the project. You can copy the contents below:
+
+```ini
+# Application Setup
+NODE_ENV=development
+PORT=3000
+
+# Database Configuration
+# Use 'localhost' when running NestJS locally and PostgreSQL via Docker.
+# Use 'db' if you are running NestJS inside a Docker container.
+DB_HOST=localhost
+DB_PORT=5433
+DB_USER=postgres
+DB_PASSWORD=3020
+DB_NAME=inventory_db
+
+# JWT Authentication Secrets
+JWT_ACCESS_SECRET=access-secret-key
+JWT_ACCESS_EXPIRATION=15m
+JWT_REFRESH_SECRET=refresh-secret-key
+JWT_REFRESH_EXPIRATION=7d
+
+# Redis Configuration
+# Use 'localhost' for local development with Redis container on port 6379.
+REDIS_HOST=localhost
+REDIS_PORT=6379
 ```
 
-## Run tests
+### Infrastructure Setup (Docker Compose)
+
+The repository includes a `docker-compose.yml` file configuring the PostgreSQL database and the Redis cache server. 
+
+To start the infrastructure services in the background, run:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+docker compose up -d
 ```
 
-## Deployment
+This starts:
+- **PostgreSQL 17** container named `inventory_db` mapped to local port **5433**.
+- **Redis 7 (Alpine)** container named `order_cache` mapped to local port **6379**.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
+To verify the containers are running, execute:
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+docker compose ps
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+### Running the Application
 
-## Resources
+1. **Install Dependencies:**
+   ```bash
+   npm install
+   ```
 
-Check out a few resources that may come in handy when working with NestJS:
+2. **Start the Application in Development Mode (with hot-reload):**
+   ```bash
+   npm run start:dev
+   ```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+3. **Explore the API Documentation (Swagger):**
+   Once the server is running, navigate to:
+   [http://localhost:3000/api](http://localhost:3000/api)
+   
+   Here, you can view, test, and download the full Swagger OpenAPI spec.
 
-## Support
+### Testing
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+The project is equipped with both Unit and End-to-End (E2E) testing configurations,
+but there are no unit tests written yet.
 
-## Stay in touch
+The e2e tests are should be running against test database but also for the sake of time it's running against the development database, so please be careful when running them as they will create and delete data.
+- **Run Unit Tests:**
+  ```bash
+  npm run test
+  ```
+- **Run E2E Tests:**
+  ```bash
+  npm run test:e2e
+  ```
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
 
-## License
+---
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Handling Race Conditions & Concurrency
+
+When multiple requests attempt to order the same product concurrently, a system can experience **race conditions** leading to:
+- Negative stock levels.
+- Over-allocation of inventory (overselling).
+- Inconsistent order records.
+
+This application implements two layers of protection: **Database Pessimistic Write Locking** and **HTTP Request Idempotency**.
+
+### 1. Database Concurrency (Stock Deduction)
+
+To ensure stock is deducted safely, the `CreateOrderUseCase` processes deductions inside a strict **Database Transaction** utilizing a **Pessimistic Write Lock (`SELECT FOR UPDATE`)**.
+
+#### How it works:
+1. When a client places an order, a database transaction is started.
+2. For each ordered product, we fetch the row using `lock: { mode: 'pessimistic_write' }`.
+3. PostgreSQL locks this product row. Any concurrent transaction attempting to read (with lock) or write to this row is blocked and queued until the current transaction commits or rolls back.
+4. The system validates if `stockQuantity >= orderedQuantity`. If invalid, the transaction rolls back, releasing all locks.
+5. If valid, the stock is deducted, the product is updated, the order record is saved, and the transaction commits, releasing the lock.
+
+#### Code Snippet (`create-order.usecase.ts`):
+```typescript
+const order = await this.dataSource.transaction(async (entityManager) => {
+  for (const item of itemsDto) {
+    // Acquire a SELECT FOR UPDATE lock on the product row
+    const product = await entityManager.findOne(ProductEntity, {
+      where: { id: item.productId },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    if (!product) {
+      throw new BadRequestException(`Product with ID ${item.productId} not found`);
+    }
+
+    if (product.stockQuantity < item.quantity) {
+      throw new BadRequestException(`Insufficient stock for product ${product.name}`);
+    }
+
+    // Safely deduct stock
+    product.stockQuantity -= item.quantity;
+    await entityManager.save(product);
+    
+    orderItems.push(new OrderItem(product.id, item.quantity, product.price));
+  }
+
+  const newOrder = Order.createNew(userId, orderItems);
+  newOrder.complete();
+
+  await this.orderRepository.save(newOrder, entityManager);
+  return newOrder;
+});
+```
+
+---
+
+### 2. Request Idempotency
+
+To prevent duplicate orders when clients retry requests (due to network blips or double-clicking), the system implements an HTTP **Idempotency Key** mechanism via a NestJS interceptor (`IdempotencyInterceptor`) backed by Redis.
+
+#### Flow of the Idempotency Interceptor:
+1. The client must supply a unique UUID in the `Idempotency-Key` header.
+2. The interceptor creates a unique Redis cache key: `idempotency:orders:${userId}:${idempotencyKey}`.
+3. The interceptor executes an atomic Redis `SET` command with parameters `EX 3600 NX` (set-if-not-exists with 1-hour expiration):
+   - **Case A: Lock Acquired.** The request is unique. The key is set to `"in_progress"`, and the request continues to the handler.
+   - **Case B: Lock Denied & Value is `"in_progress"`.** A duplicate request is already being processed. The interceptor rejects the request with `409 Conflict`.
+   - **Case C: Lock Denied & Value is a Saved Response.** The request was already completed. The interceptor intercepts the execution, parses the saved JSON, and immediately returns the cached response status and payload to the client without running the use-case again.
+4. If execution succeeds, the interceptor saves the serialized response into Redis with a 24-hour expiration (`EX 86400`).
+5. If the execution throws an error, the interceptor deletes the Redis key, allowing the client to safely retry.
+
+---
+
+## Database Schema & Migrations
+
+### Entity-Relationship Diagram
+
+The schema consists of four tables: `users`, `products`, `orders`, and `order_items`.
+
+```mermaid
+erDiagram
+    users {
+        uuid id PK
+        varchar username UK
+        varchar passwordHash
+    }
+    products {
+        uuid id PK
+        varchar sku UK
+        varchar name
+        decimal price
+        int stockQuantity
+        timestamp deletedAt
+    }
+    orders {
+        uuid id PK
+        uuid userId FK
+        varchar status
+        decimal totalAmount
+        timestamp createdAt
+        timestamp updatedAt
+    }
+    order_items {
+        uuid id PK
+        uuid orderId FK
+        uuid productId FK
+        int quantity
+        decimal priceAtPurchase
+    }
+
+    users ||--o{ orders : "places"
+    orders ||--|{ order_items : "contains"
+    products ||--o{ order_items : "referenced by"
+```
+
+---
+
+### Table Reference
+
+#### 1. `users` Table
+Stores registered users.
+
+| Column | Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `uuid` | Primary Key | Unique user identifier. |
+| `username` | `varchar` | Unique, Not Null | Account username. |
+| `passwordHash`| `varchar` | Not Null | Hashed password. |
+
+#### 2. `products` Table
+Manages item inventory and details. Supports soft-deletes via TypeORM.
+
+| Column | Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `uuid` | Primary Key | Unique product identifier. |
+| `sku` | `varchar` | Unique, Not Null | Stock Keeping Unit code. |
+| `name` | `varchar(200)`| Not Null | Product name. |
+| `price` | `decimal(10,2)`| Not Null | Selling price of the item. |
+| `stockQuantity`| `int` | Not Null | Available stock in inventory. |
+| `deletedAt` | `timestamp` | Nullable | Soft deletion timestamp. |
+
+#### 3. `orders` Table
+Captures the header details of an order.
+
+| Column | Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `uuid` | Primary Key | Unique order identifier. |
+| `userId` | `uuid` | Foreign Key -> `users.id` | User who placed the order. |
+| `status` | `enum` | Default: `'pending'` | Current status: `'pending'`, `'completed'`, or `'cancelled'`. |
+| `totalAmount` | `decimal(12,2)`| Not Null | Sum total cost of the order. |
+| `createdAt` | `timestamp` | Default: `NOW()` | Timestamp with time zone of order creation. |
+| `updatedAt` | `timestamp` | Default: `NOW()` | Timestamp with time zone of last update. |
+
+#### 4. `order_items` Table
+Contains the line items detailing products and purchase prices within each order.
+
+| Column | Type | Constraints | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | `uuid` | Primary Key | Unique item row ID. |
+| `orderId` | `uuid` | Foreign Key -> `orders.id` | Cascades deletion if the parent order is deleted. |
+| `productId` | `uuid` | Foreign Key -> `products.id`| The product being purchased. |
+| `quantity` | `int` | Not Null | Amount purchased. |
+| `priceAtPurchase`| `decimal(10,2)`| Not Null | Historical price at the exact moment of order completion. |
+
+
+## API Endpoints
+
+Below is a summary of the core endpoints exposed by the server. You can fully execute them in the [Swagger UI](http://localhost:3000/api).
+
+### 1. Authentication (`/auth`)
+* `POST /auth/register` - Registers a new user.
+* `POST /auth/login` - Authenticates a user and returns an Access Token and Refresh Token.
+* `POST /auth/refresh` - Requests a new access token using a valid refresh token.
+
+### 2. Products (`/products`)
+* `POST /products` *(Protected)* - Creates a new product.
+* `GET /products` - Retrieves paginated list of products.
+* `GET /products/:id` - Retrieves a single product by ID.
+* `PATCH /products/:id` *(Protected)* - Updates product details.
+* `DELETE /products/:id` - Performs soft delete on the product.
+
+### 3. Orders (`/orders`)
+* `POST /orders` *(Protected, Throttled, Idempotent)* - Submits an order. Requires `idempotency-key` header.
+* `GET /orders` *(Protected)* - Retrieves a list of orders. Supports pagination, as well as filtering by status, date range, and minimum total amount.
