@@ -7,8 +7,8 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { AUTH_SERVICE_TOKEN } from './auth.interface';
-import type { IAuthService } from './auth.interface';
+import { AUTH_SERVICE_TOKEN } from './interfaces/auth.interface';
+import type { IAuthService } from './interfaces/auth.interface';
 import { LoginRequestDto, LoginResponseDto } from './dto/login.dto';
 import { RefreshRequestDto } from './dto/refresh.dto';
 

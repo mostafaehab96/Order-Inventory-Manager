@@ -1,4 +1,4 @@
-import { LoginRequestDto, LoginResponseDto } from './dto/login.dto';
+import { LoginRequestDto, LoginResponseDto } from '../dto/login.dto';
 
 export interface IAuthService {
   login(dto: LoginRequestDto): Promise<LoginResponseDto>;

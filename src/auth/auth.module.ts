@@ -2,7 +2,8 @@ import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { AUTH_SERVICE_TOKEN } from './auth.interface';
+import { AUTH_SERVICE_TOKEN } from './interfaces/auth.interface';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 @Module({
   imports: [JwtModule.register({})],
@@ -12,6 +13,8 @@ import { AUTH_SERVICE_TOKEN } from './auth.interface';
       provide: AUTH_SERVICE_TOKEN,
       useClass: AuthService,
     },
+    JwtAuthGuard,
   ],
+  exports: [JwtAuthGuard, JwtModule],
 })
 export class AuthModule {}

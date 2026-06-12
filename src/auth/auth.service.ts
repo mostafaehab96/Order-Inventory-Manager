@@ -1,13 +1,9 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { IAuthService } from './auth.interface';
+import { IAuthService } from './interfaces/auth.interface';
 import { LoginRequestDto, LoginResponseDto } from './dto/login.dto';
-
-interface TokenPayload {
-  username: string;
-  sub: string;
-}
+import { TokenPayload } from './interfaces/token-payload.interface';
 
 @Injectable()
 export class AuthService implements IAuthService {
