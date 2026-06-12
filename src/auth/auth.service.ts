@@ -3,28 +3,46 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { IAuthService } from './interfaces/auth.interface';
 import { LoginRequestDto, LoginResponseDto } from './dto/login.dto';
+import { RegisterRequestDto, RegisterResponseDto } from './dto/register.dto';
 import { TokenPayload } from './interfaces/token-payload.interface';
+import { UsersService } from '../users/application/users.service';
+import { PasswordHasher } from './utils/password-hasher';
 
 @Injectable()
 export class AuthService implements IAuthService {
   constructor(
     private readonly configService: ConfigService,
     private readonly jwtService: JwtService,
+    private readonly usersService: UsersService,
   ) {}
 
-  async login(dto: LoginRequestDto): Promise<LoginResponseDto> {
-    const validUsername =
-      this.configService.getOrThrow<string>('AUTH_USERNAME');
-    const validPassword =
-      this.configService.getOrThrow<string>('AUTH_PASSWORD');
+  async register(dto: RegisterRequestDto): Promise<RegisterResponseDto> {
+    const passwordHash = await PasswordHasher.hash(dto.password);
+    const user = await this.usersService.createUser(dto.username, passwordHash);
+    const { accessToken, refreshToken } = await this.login({
+      username: dto.username,
+      password: dto.password,
+    });
+    return { id: user.id, username: user.username, accessToken, refreshToken };
+  }
 
-    if (dto.username !== validUsername || dto.password !== validPassword) {
+  async login(dto: LoginRequestDto): Promise<LoginResponseDto> {
+    const user = await this.usersService.findByUsername(dto.username);
+    if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const isPasswordValid = await PasswordHasher.compare(
+      dto.password,
+      user.passwordHash,
+    );
+    if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
     const payload: TokenPayload = {
-      username: dto.username,
-      sub: 'single-user-id',
+      username: user.username,
+      sub: user.id,
     };
 
     const [accessToken, refreshToken] = await Promise.all([

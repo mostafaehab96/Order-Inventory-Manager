@@ -24,12 +24,6 @@ export class EnvironmentVariables {
   DB_PORT!: number;
 
   @IsString()
-  AUTH_USERNAME!: string;
-
-  @IsString()
-  AUTH_PASSWORD!: string;
-
-  @IsString()
   JWT_ACCESS_SECRET!: string;
 
   @IsString()

@@ -1,3 +1,4 @@
+// src/auth/auth.controller.ts
 import {
   Body,
   Controller,
@@ -10,7 +11,9 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AUTH_SERVICE_TOKEN } from './interfaces/auth.interface';
 import type { IAuthService } from './interfaces/auth.interface';
 import { LoginRequestDto, LoginResponseDto } from './dto/login.dto';
+import { RegisterRequestDto } from './dto/register.dto';
 import { RefreshRequestDto } from './dto/refresh.dto';
+import { RegisterResponseDto } from './dto/register.dto';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -19,6 +22,14 @@ export class AuthController {
     @Inject(AUTH_SERVICE_TOKEN)
     private readonly authService: IAuthService,
   ) {}
+
+  @Post('register')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Register a new user' })
+  @ApiResponse({ status: 201 })
+  register(@Body() dto: RegisterRequestDto): Promise<RegisterResponseDto> {
+    return this.authService.register(dto);
+  }
 
   @Post('login')
   @HttpCode(HttpStatus.OK)

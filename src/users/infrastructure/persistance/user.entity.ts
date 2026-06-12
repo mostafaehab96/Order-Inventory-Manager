@@ -5,4 +5,6 @@ export class UserEntity {
   id: string;
   @Column({ unique: true })
   username: string;
+  @Column()
+  passwordHash: string;
 }
