@@ -4,6 +4,7 @@ import { OrdersController } from './api/orders.controller';
 import { CreateOrderUseCase } from './application/create-order.usecase';
 import { BullModule } from '@nestjs/bullmq';
 import { EmailProcessor } from './infrastructure/queue/email.processor';
+import { GetOrdersUseCase } from './application/get-orders.usecase';
 
 @Module({
   imports: [
@@ -13,6 +14,6 @@ import { EmailProcessor } from './infrastructure/queue/email.processor';
     }),
   ],
   controllers: [OrdersController],
-  providers: [CreateOrderUseCase, EmailProcessor],
+  providers: [CreateOrderUseCase, EmailProcessor, GetOrdersUseCase],
 })
 export class OrdersModule {}
