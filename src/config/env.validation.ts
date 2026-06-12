@@ -22,6 +22,24 @@ export class EnvironmentVariables {
 
   @IsNumber()
   DB_PORT!: number;
+
+  @IsString()
+  AUTH_USERNAME!: string;
+
+  @IsString()
+  AUTH_PASSWORD!: string;
+
+  @IsString()
+  JWT_ACCESS_SECRET!: string;
+
+  @IsString()
+  JWT_ACCESS_EXPIRATION!: string;
+
+  @IsString()
+  JWT_REFRESH_SECRET!: string;
+
+  @IsString()
+  JWT_REFRESH_EXPIRATION!: string;
 }
 
 export function validate(config: Record<string, unknown>) {
