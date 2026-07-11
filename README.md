@@ -40,7 +40,6 @@ The products and users modules used onion architecture, while orders module used
 although there is a direct coupling between application layer and infrastructure by using typeorm datasource and it can be enhanced but
 for the sake of time and complexity I kept it simple and direct. The auth module uses a simple layered architecture but with some dependency inversion while users in just a module for users entity but it follow onion architecture as well
 . The application also implements robust error handling, input validation, and comprehensive API documentation using Swagger.
-```
 
 
 ---
@@ -82,7 +81,6 @@ JWT_REFRESH_EXPIRATION=7d
 # Use 'localhost' for local development with Redis container on port 6379.
 REDIS_HOST=localhost
 REDIS_PORT=6379
-```
 
 ### Infrastructure Setup (Docker Compose)
 
