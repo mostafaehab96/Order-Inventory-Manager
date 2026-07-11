@@ -81,6 +81,7 @@ JWT_REFRESH_EXPIRATION=7d
 # Use 'localhost' for local development with Redis container on port 6379.
 REDIS_HOST=localhost
 REDIS_PORT=6379
+```
 
 ### Infrastructure Setup (Docker Compose)
 
